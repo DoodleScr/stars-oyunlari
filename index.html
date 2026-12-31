@@ -540,9 +540,31 @@ function don(z) {
 }
 // Gruptaki düğme sayfayı #grupkodu ile açar; skor, Telegram bağlantısıyla bota gider.
 const BOT = "stars_oyun_tr_bot";
-let kod = location.hash.slice(1);
-if (!/^[a-z0-9]{8}$/.test(kod)) kod = "";
-try { if (kod) localStorage.setItem("stars-kod", kod); else kod = localStorage.getItem("stars-kod") || ""; } catch {}
+let kod = "";
+function kodOku() {
+  const h = new URLSearchParams(location.search).get("k") || location.hash.slice(1);
+  if (/^[a-z0-9]{8}$/.test(h)) kod = h;
+  try { if (kod) localStorage.setItem("stars-kod", kod); else kod = localStorage.getItem("stars-kod") || ""; } catch {}
+}
+kodOku();
+addEventListener("hashchange", kodOku);
+// Telegram'ın içinde açıldıysa skor, sohbet açmadan doğrudan bota gider.
+let tg = null;
+if (/tgWebApp/.test(location.hash)) {
+  const b = document.createElement("script");
+  b.src = "https://telegram.org/js/telegram-web-app.js";
+  b.onload = () => {
+    tg = window.Telegram?.WebApp ?? null;
+    tg?.ready(); tg?.expand();
+    if (tg?.isVersionAtLeast?.("7.7")) tg.disableVerticalSwipes(); // Aşağı kaydırınca oyun kapanmasın
+  };
+  document.head.append(b);
+}
+$("gonder").addEventListener("click", (e) => {
+  if (!tg) return;
+  e.preventDefault();
+  tg.sendData(new URL($("gonder").href).searchParams.get("start"));
+});
 function imza(m) { let h = 2166136261; for (const k of m + "|stars") h = Math.imul(h ^ k.charCodeAt(0), 16777619) >>> 0; return h.toString(36); }
 function bitti() {
   const p = Math.floor(oyun.puan), eski = rekor[ad] || 0;
